@@ -66,6 +66,8 @@ if [[ $action == uninstall ]]; then
     [[ -f $marker ]] || die "No managed installation."
     systemctl disable --now "$unit"
     rm -f "$service" "$pam" "$keep" "$marker" /opt/rex/bin/{rex,rex-open,rex-net-pair,rex-net-tailscale} /opt/rex/terminfo/{r/rex,x/xterm-rex}
+    # Remove only empty managed directories so a later install can start cleanly.
+    rmdir /opt/rex/bin /opt/rex/terminfo/{r,x} /opt/rex/terminfo /opt/rex 2>/dev/null || true
     systemctl daemon-reload
     echo "Left $accounts and user sessions intact."
     exit

@@ -1,8 +1,16 @@
 # Steam Deck Rex
 
-Run [Rex Login Server](https://www.superlogical.com/rex/docs/linux/remote-access) in Gaming Mode on a Steam Deck or Steam Machine. Reuse the machine's existing Tailscale identity and start at boot. No second Tailscale node, pacman changes, or writable root image required.
+Run [Rex Login Server](https://www.superlogical.com/rex/docs/linux/login-server) in Gaming Mode on a Steam Deck or Steam Machine. Reuse the machine's existing Tailscale identity and start at boot. No second Tailscale node, pacman changes, or writable root image required.
 
 **Status** — Staging tested against the upstream Arch package. Boot, remote login, and SteamOS update persistence still need hardware testing.
+
+[Set up Tailscale](#set-up-tailscale-first) · [Install](#install-rex) · [Connect](#connect-from-rex) · [Update](#update-rex) · [Uninstall](#uninstall-rex)
+
+## Official Rex server documentation
+
+- [Login Server](https://www.superlogical.com/rex/docs/linux/login-server) covers account mappings, permissions and PAM.
+- [Remote Access](https://www.superlogical.com/rex/docs/linux/remote-access#tailnet-address) explains the direct Tailscale listener used here.
+- [Installing on Linux](https://www.superlogical.com/rex/docs/linux/installation) describes the upstream packages. On SteamOS, use the installer below and skip the upstream installation step.
 
 ## Set up Tailscale first
 
@@ -20,7 +28,7 @@ The Rex installer checks that `tailscaled.service` is running. At boot, systemd 
 
 ## Install Rex
 
-Requires x86-64 SteamOS with a persistent, running `tailscaled.service`, a local `deck` account, sudo, Arch's `system-remote-login` PAM policy, and a persistent root-owned `/opt`. Check the mount and the SteamOS migration rules on each device first.
+Requires x86-64 SteamOS with a persistent, running `tailscaled.service`, a local `deck` account, sudo, Arch's `system-remote-login` PAM policy, and a persistent root-owned `/opt`. Open Konsole in Desktop Mode on each device or use an existing SSH session. Check the mount and the SteamOS migration rules first. Replace `alice@example.org` with your **Tailscale login name** before running the install command.
 
 ```sh
 findmnt -T /opt
@@ -31,12 +39,14 @@ less rex-steamos.sh
 sudo ./rex-steamos.sh install alice@example.org
 ```
 
-Replace the example email with your **Tailscale login name**. It grants that identity a shell as `deck`. Keep the real value out of Git. The root login broker checks the Tailscale principal and PAM account policy. Only the mapped account is configured. Use tailnet access rules to limit TCP 7297 to trusted clients.
+The installer enables and starts `rex-login-server.service` and grants that identity a shell as `deck`. Keep the real value out of Git. The root login broker checks the Tailscale principal and PAM account policy. Only the mapped account is configured. Use tailnet access rules to limit TCP 7297 to trusted clients.
 
-From a Rex client signed into the same tailnet, use the device's MagicDNS name. The direct listener uses HTTP inside the encrypted Tailscale connection. It does not use Tailscale Serve.
+## Connect from Rex
+
+On a client connected to the same tailnet, choose **Add Remote Host** in Rex for Mac and enter `http://deck@steamdeck:7297`. Replace `steamdeck` with your device's MagicDNS name. The `deck@` prefix selects the local SteamOS account. You can also test with the Rex CLI. The direct listener uses HTTP inside the encrypted Tailscale connection. It does not use Tailscale Serve.
 
 ```sh
-rex -S http://steamdeck:7297 ls
+rex -S http://deck@steamdeck:7297 ls
 ```
 
 ## Verify on each device
@@ -56,11 +66,15 @@ The installer verifies a pinned upstream SHA-256 digest and extracts Rex 1.1.0 s
 
 Like [Steam-Deck.Mount-NVMe-Drive](https://github.com/bcomnes/Steam-Deck.Mount-NVMe-Drive), this uses [SteamOS's additional keep list](https://store.steampowered.com/news/posts/?enddate=1715301479&feed=steam_community_announcements). It lists the service, boot symlink, PAM policy, account mapping and keep list itself. This covers normal image updates, not factory resets.
 
-## Update or remove
+## Update Rex
 
-Manage Tailscale separately using the [deck-tailscale update guide](https://github.com/tailscale-dev/deck-tailscale#updating-tailscale). Each project maintains its own SteamOS persistence rules. If Rex becomes unreachable after an OS update, check Tailscale first, then verify the Rex service above.
+Manage Tailscale separately using the [deck-tailscale update guide](https://github.com/tailscale-dev/deck-tailscale#updating-tailscale). Each project maintains its own SteamOS persistence rules. If Rex becomes unreachable after an OS update, check Tailscale first, then [verify the Rex service](#verify-on-each-device).
 
-Run `git pull --ff-only`, review the changes and repeat the install command. A rerun restarts the broker. A differing accounts file blocks installation to avoid overwriting existing access rules. Other managed files are replaced. Update the package filename and SHA-256 together from the [upstream Arch index](https://pkgs.superlogical.com/rex/arch/snapshot/x86_64/rex.db) when upgrading the pin. Keep a verified package locally if you need to reinstall after upstream retires a snapshot. Pass its path after the email to install offline.
+From the cloned repository, run `git pull --ff-only`, review the changes and repeat the install command. A rerun restarts the broker. A differing accounts file blocks installation to avoid overwriting existing access rules. Other managed files are replaced. Update the package filename and SHA-256 together from the [upstream Arch index](https://pkgs.superlogical.com/rex/arch/snapshot/x86_64/rex.db) when upgrading the pin. Keep a verified package locally if you need to reinstall after upstream retires a snapshot. Pass its path after the email to install offline.
+
+## Uninstall Rex
+
+From the cloned repository on the SteamOS device, run
 
 ```sh
 sudo ./rex-steamos.sh uninstall

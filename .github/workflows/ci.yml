@@ -9,5 +9,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: shellcheck rex-steamos.sh test/stage.sh
+      - run: shellcheck rex-steamos.sh curl_*.sh test/stage.sh
+      - run: python3 test/wrappers.py
       - run: bash test/stage.sh

@@ -45,7 +45,7 @@ curl -fsSL https://raw.githubusercontent.com/bcomnes/Steam-Deck.Rex/main/curl_in
 
 To skip the email prompt, replace `| bash` with `| bash -s -- alice@example.org`, using your own login. Sudo may still prompt for a password.
 
-Both curl commands execute code from GitHub. Each wrapper downloads the same installer at a fixed commit, verifies its SHA-256 before invoking sudo, and removes temporary files on exit. To pin the wrapper too, replace `/main/` in either URL with `/65d9eab72e4e6989a2b6d01a9edc8151ec8bb507/` for this version. To review the code before executing it, use the clone method.
+Both curl commands execute code from GitHub. Each wrapper downloads the same installer at a fixed commit, verifies its SHA-256 before invoking sudo, and removes temporary files on exit. To pin the wrapper too, replace `/main/` in either URL with `/bfedf3198395ed68de58c0426fef05f1c32faa0c/` for this version. To review the code before executing it, use the clone method.
 
 ### Install from a clone
 
@@ -89,7 +89,7 @@ Like [Steam-Deck.Mount-NVMe-Drive](https://github.com/bcomnes/Steam-Deck.Mount-N
 
 Manage Tailscale separately using the [deck-tailscale update guide](https://github.com/tailscale-dev/deck-tailscale#updating-tailscale). Each project maintains its own SteamOS persistence rules. If Rex becomes unreachable after an OS update, check Tailscale first, then [verify the Rex service](#verify-on-each-device).
 
-Rerun the [curl install command](#install-with-curl) from `main` with the same email to apply the current pin. From the cloned repository, run `git pull --ff-only`, review the changes and repeat the install command. A rerun restarts the broker. A differing accounts file blocks installation to avoid overwriting existing access rules. Other managed files are replaced. Update the package filename and SHA-256 together from the [upstream Arch index](https://pkgs.superlogical.com/rex/arch/snapshot/x86_64/rex.db) when upgrading the pin. When changing `rex-steamos.sh`, commit it first, then refresh the commit URL and SHA-256 in both wrappers. Keep a verified package locally if you need to reinstall after upstream retires a snapshot. Pass its path after the email to install offline.
+Rerun the [curl install command](#install-with-curl) from `main` with the same email to apply the current pin. From the cloned repository, run `git pull --ff-only`, review the changes and repeat the install command. A rerun restarts the login broker. [Existing account servers](https://www.superlogical.com/rex/docs/linux/login-server) keep running the old version until their sessions end. A differing accounts file blocks installation to avoid overwriting existing access rules. Other managed files are replaced. Update the package filename and SHA-256 together from the [upstream Arch index](https://pkgs.superlogical.com/rex/arch/snapshot/x86_64/rex.db) when upgrading the pin. When changing `rex-steamos.sh`, commit it first, then refresh the commit URL and SHA-256 in both wrappers. Keep a verified package locally if you need to reinstall after upstream retires a snapshot. Pass its path after the email to install offline.
 
 ## Uninstall Rex
 
@@ -110,9 +110,11 @@ This stops and disables the managed broker and removes its binaries, service, PA
 ## Test without installing
 
 ```sh
-shellcheck rex-steamos.sh curl_*.sh test/stage.sh
+shellcheck rex-steamos.sh curl_*.sh test/*.sh
 python3 test/wrappers.py
 bash test/stage.sh
 ```
 
-The wrapper tests use Python 3 with simulated downloads and sudo. The staging tests require Bash, jq, curl and tar with zstd support. They stage files in a temporary directory without sudo and check the service, account mapping, migration rules and rejection of invalid input. On Linux they also run the pinned CLI's version and help commands.
+The wrapper tests use Python 3 with simulated downloads and sudo. They also compare both pinned installer commits with the checkout, so use a full Git clone. The staging tests require Bash, jq, curl and tar with zstd support. They stage files in a temporary directory without sudo and check the service, account mapping, migration rules and rejection of invalid input. On Linux they also run the pinned CLI's version and help commands.
+
+CI also runs `test/lifecycle.sh` in a disposable Ubuntu container with simulated SteamOS metadata and systemd commands. It checks retries after interrupted installs and removal, preservation of access rules, and rejection of unsafe paths. Run this test only through the isolated container in the workflow. It modifies the container’s system directories.

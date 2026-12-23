@@ -6,9 +6,21 @@ jobs:
   stage:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - run: shellcheck rex-steamos.sh curl_*.sh test/stage.sh
+          fetch-depth: 0
+      - run: shellcheck rex-steamos.sh curl_*.sh test/*.sh
       - run: python3 test/wrappers.py
-      - run: bash test/stage.sh
+      - name: Stage and test the managed lifecycle in an isolated container
+        run: |
+          fixture=$(mktemp -d)
+          cp rex-steamos.sh test/lifecycle.sh "$fixture/"
+          package=$(sed -n 's/^package=//p' rex-steamos.sh)
+          curl -fsSL "https://pkgs.superlogical.com/rex/arch/snapshot/x86_64/$package" -o "$fixture/rex.pkg"
+          bash test/stage.sh "$fixture/rex.pkg"
+          docker build -t rex-test - <<'EOF'
+          FROM ubuntu:24.04
+          RUN apt-get update && apt-get install -y --no-install-recommends zstd util-linux passwd
+          EOF
+          docker run --rm --network none -v "$fixture:/fixture:ro" rex-test bash /fixture/lifecycle.sh

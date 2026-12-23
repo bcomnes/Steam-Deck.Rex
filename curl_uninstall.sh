@@ -6,8 +6,8 @@ main() (
     trap 'rm -rf -- "$tmp"' EXIT
     cd "$tmp"
     curl -fsSL --proto '=https' --proto-redir '=https' \
-        https://raw.githubusercontent.com/bcomnes/Steam-Deck.Rex/0a9add57cf7a34fa735099cc443e645eb94a2227/rex-steamos.sh -o rex-steamos.sh
-    echo 'c25c8ea45712cc1d442c0954184efe0236d5b13ad532df7f0665db897cebfe0f  rex-steamos.sh' | sha256sum -c -
+        https://raw.githubusercontent.com/bcomnes/Steam-Deck.Rex/16401b9ea47917d1a76704becd21ba490ae14900/rex-steamos.sh -o rex-steamos.sh
+    echo 'f2404e20ffb29922e22d6b1f7a5e18da297ab505888ccd54c11a936641023850  rex-steamos.sh' | sha256sum -c -
     sudo bash ./rex-steamos.sh uninstall
 )
 main "$@"

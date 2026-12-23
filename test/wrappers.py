@@ -1,6 +1,7 @@
 """Exercise bash reading a pipe while the login prompt reads a terminal."""
 import os
 import pathlib
+import re
 import subprocess
 import tempfile
 import unittest
@@ -45,6 +46,15 @@ esac""")
         path = self.bin / "log.dir"
         if path.exists():
             self.assertFalse(pathlib.Path(path.read_text().strip()).exists())
+
+    def test_pinned_installer(self):
+        for action in ("install", "uninstall"):
+            script = (ROOT / f"curl_{action}.sh").read_text()
+            pin = re.search(r"Steam-Deck[.]Rex/([a-f0-9]{40})/rex-steamos[.]sh", script)
+            self.assertIsNotNone(pin)
+            pinned = subprocess.check_output(
+                ["git", "show", f"{pin[1]}:rex-steamos.sh"], cwd=ROOT)
+            self.assertEqual(pinned, (ROOT / "rex-steamos.sh").read_bytes())
 
     def test_install(self):
         self.invoke("install", "alice@example.org")
